@@ -1,0 +1,5 @@
+**/node_modules
+build
+.git
+Source/data/relay.json
+relay/.env

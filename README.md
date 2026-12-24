@@ -1,0 +1,86 @@
+# De Verhalenmachine
+
+A Playdate story game in Dutch for kids aged 6 to 10. The machine starts a story and asks a question. The child picks a word, grinds it up with the crank, and the word becomes a literal part of the story, however absurd. After five words there's an ending that brings every word back, and the story goes on the bookshelf.
+
+![Title](docs/img/titel.png) ![Picking a word](docs/img/kies.png)
+![Story](docs/img/vertel.png) ![The end](docs/img/einde.png)
+
+The game is complete without internet. An optional relay lets Claude write the story instead.
+
+## Build and play
+
+```sh
+pdc Source build/Verhalenmachine.pdx
+```
+
+Open the `.pdx` in the Simulator, or zip it and sideload it at https://play.date/account/sideload/.
+
+| Control | Does |
+|---|---|
+| Crank | Turn the word reel, grind the word, pull the story out of the machine |
+| D-pad | Turn the reel |
+| A | Choose, next. While text appears: show it all at once |
+| B | Different words, back |
+
+With the crank docked, everything still works and the text appears by itself.
+
+## The AI storyteller (optional)
+
+The API key must never be on the Playdate, so the game talks to `relay/`, which talks to Claude.
+
+```sh
+cd relay && npm ci
+ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+node try.mjs bos zoektocht stofzuiger kaka spijkers maan vuurtoren   # one story in the terminal
+RELAY_TOKEN=$(openssl rand -hex 24) npm start
+```
+
+As a container, from the repo root: `docker build -f relay/Dockerfile -t verhalenrelay .`, then run it with `ANTHROPIC_API_KEY` and `RELAY_TOKEN`. Put it behind HTTPS, copy `Source/data/relay.example.json` to `Source/data/relay.json` (gitignored), fill in host and token, and rebuild. The token ends up readable inside your `.pdx`, so don't share a build that contains one.
+
+| Variable | Default | |
+|---|---|---|
+| `MODEL` | `claude-opus-5-6` | Storyteller. `claude-haiku-5-5` is cheaper |
+| `CHECK_MODEL` | `claude-haiku-5-5` | Checks typed words |
+| `DAILY_TURNS` | 150 | Model calls for stories per day. Near the limit, a running story gets an early ending. Resets on restart, so set a spend limit in the Console too |
+
+If anything fails (no wifi, timeout, bad output, budget), the game carries on with built-in text.
+
+## Safety
+
+- **Typed words:** a blocklist on the device and again in the relay, then a model check that runs alongside the storyteller. A rejected word makes the machine sneeze and turn it into something else. No lecture.
+- **Story text:** length, category and blocklist checks, one retry, then the built-in text.
+- **Privacy:** recordings never leave the Playdate. The relay keeps stories in memory for an hour and doesn't log words. Typed words do go to Anthropic.
+- **Beyond your own family:** follow [Anthropic's guidelines for products minors use](https://support.claude.com/en/articles/9307344-responsible-use-of-anthropic-s-models-guidelines-for-organizations-serving-minors) and the privacy law that applies to children's data.
+
+## Where things are
+
+| | |
+|---|---|
+| `Source/tales.lua` | Themes, story shapes, every line of story. Start here to add your own |
+| `Source/words.lua` | Word bank, articles and plurals for typed words |
+| `Source/data/blocklist.txt` | Blocked words, shared with the relay |
+| `relay/prompt.mjs` | The storyteller prompt |
+| `tools/` | Turns icons and font into 1-bit assets (`npm i && npm run assets`) |
+
+## Tests
+
+```sh
+lua5.4 tests/story_test.lua        # add "lees" to read sample stories
+(cd relay && npm test)
+tests/simulate.sh kies             # plays the game in the Simulator; also typ, live, uitval, opname, toetsen
+```
+
+Screenshots land in `build/shots-*`. `opname` and `toetsen` need `xdotool`.
+
+## Not tested yet
+
+- A real Playdate: speed, sound, and how the crank feels
+- A real network connection from the Playdate to the relay (the tests fake that connection, then replay the same requests against the real relay)
+- The live Claude API: story quality with the final prompt, waiting time and cost
+- Recording with a working microphone, and replaying a saved recording
+- The Docker image
+- Children
+
+## Credits
+
+Icons: [OpenMoji](https://openmoji.org), CC BY-SA 4.0, converted to 1-bit; the converted icons in `Source/images` carry the same licence. The vacuum cleaner is our own. Font: [Andika](https://software.sil.org/andika/) by SIL, OFL 1.1, designed for beginning readers.

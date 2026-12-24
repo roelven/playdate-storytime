@@ -1,0 +1,1 @@
+{ "host": "verhalen.example.com", "port": 443, "ssl": true, "token": "zelfde-geheim-als-RELAY_TOKEN" }

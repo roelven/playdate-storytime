@@ -1,0 +1,7 @@
+{
+  "name": "story-machine-tools",
+  "private": true,
+  "type": "module",
+  "scripts": { "assets": "node build_assets.mjs" },
+  "dependencies": { "@fontsource/andika": "5.3.1", "openmoji": "17.0.0" }
+}
