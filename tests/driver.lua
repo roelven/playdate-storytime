@@ -80,7 +80,8 @@ function playdate.update()
 	elseif Now == "theme" then
 		if since == 5 then press = "right" elseif since == 20 then shot("thema") press = "a" end
 	elseif Now == "tell" then
-		crank = 40
+		-- zonder draaien moet de tekst vanzelf komen
+		if since == 8 and State.tell.n < 6 then say("tekst komt niet vanzelf") return finish(false) end
 		if since % 18 == 17 then shot("vertel") press = "a" end
 		if since % 18 == 9 then press = "a" end
 	elseif Now == "ask" then
@@ -90,6 +91,7 @@ function playdate.update()
 	elseif Now == "typ" then if since == 5 or MODE == "toetsen" and since % 100 == 99 then shot("typ") end
 	elseif Now == "sneeze" then if since == 20 or since == 70 then shot("nies") end
 	elseif Now == "record" then
+		if State.record.note ~= lastNote then lastNote = State.record.note say("opname: " .. lastNote) end
 		if since == 5 then shot("opname") recorded = true press = MODE == "opname" and "a" or "b" end
 		if since > 5 and since % 60 == 0 then shot("opname") press = "a" end
 	elseif Now == "grind" and MODE == "toetsen" then

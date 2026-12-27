@@ -112,29 +112,42 @@ function Audio.record(seconds, done)
 end
 
 -- Maakt een opname even hard als de spelgeluiden. Geeft een functie die per beeldje een stukje doet
--- en aan het eind de sample teruggeeft (de oude als bewerken niet lukt).
+-- en aan het eind de sample teruggeeft, plus hoeveel keer harder of waarom het niet lukte.
 function Audio.louder(sample)
-	local path <const> = "geluid/nieuw"
+	local path <const>, file <const> = "geluid/nieuw", "geluid/nieuw.pda"
 	local co = coroutine.create(function()
 		playdate.file.mkdir("geluid")
-		if not sample:save(path .. ".pda") then return sample end
-		local f = playdate.file.open(path .. ".pda", playdate.file.kFileRead)
-		if not f then return sample end
-		local bytes = f:read(playdate.file.getSize(path .. ".pda"))
+		playdate.file.delete(file)
+		-- De SDK belooft geen antwoord van save(), dus kijken we of het bestand er echt staat.
+		sample:save(file)
+		local size = playdate.file.getSize(file) or 0
+		local f = size > 0 and playdate.file.open(file, playdate.file.kFileRead)
+		if not f then return sample, nil, "opslaan" end
+		local got, have = {}, 0
+		while have < size do
+			local part = f:read(math.min(16384, size - have))
+			if not part or #part == 0 then break end
+			got[#got + 1], have = part, have + #part
+			coroutine.yield()
+		end
 		f:close()
-		coroutine.yield()
-		local out = bytes and Loud.process(bytes, coroutine.yield)
-		if not out then return sample end
-		f = playdate.file.open(path .. ".pda", playdate.file.kFileWrite)
-		if not f then return sample end
-		f:write(out)
+		if have < size then return sample, nil, "lezen" end
+		local out, gain = Loud.process(table.concat(got), coroutine.yield)
+		if not out then return sample, nil, gain end
+		playdate.file.delete(file)
+		f = playdate.file.open(file, playdate.file.kFileWrite)
+		if not f then return sample, nil, "schrijven" end
+		for i = 1, #out, 16384 do f:write(out:sub(i, i + 16383)) coroutine.yield() end
 		f:close()
-		return snd.sample.new(path) or sample
+		if playdate.file.getSize(file) ~= #out then return sample, nil, "schrijven" end
+		local new = snd.sample.new(path)
+		if not new then return sample, nil, "laden" end
+		return new, gain
 	end)
 	return function()
-		local ok, r = coroutine.resume(co)
-		if not ok then print("harder zetten mislukt: " .. tostring(r)) return sample end
-		if coroutine.status(co) == "dead" then return r end
+		local ok, r, gain, why = coroutine.resume(co)
+		if not ok then print("harder zetten mislukt: " .. tostring(r)) return sample, nil, "fout" end
+		if coroutine.status(co) == "dead" then return r, gain, why end
 	end
 end
 function Audio.level() return snd.micinput.getLevel() or 0 end
