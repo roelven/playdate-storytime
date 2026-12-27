@@ -9,10 +9,10 @@ export const THEMES = {
 }
 
 export const SHAPES = {
-  zoektocht: 'ZOEKTOCHT. Iets is kwijt. Beurt 1 een helper, 2 op pad, 3 een mal obstakel, 4 het ligt op een onverwachte plek of iemand had het geleend, slot een feestje.',
-  omslag: 'OMGEKEERDE DAG. Alles is andersom. Beurt 1 en 2 gewone dingen gaan achterstevoren, 3 iedereen vindt dat heel normaal, 4 de wereld klapt terug, op één ding na, slot dat ene ding blijft voorgoed gek.',
-  raadsel: 'KIETELMYSTERIE. Iemand kietelt iedereen. Beurt 1 een spoor, 2 het spoor leidt ergens heen, 3 een schrikmoment dat meteen grappig blijkt, 4 de dader is aandoenlijk en heeft een lieve reden, slot samen vieren.',
-  verteller: 'VERTELLER IN DE WAR. Jij bent zelf de machine en haalt van alles door elkaar (soms, niet elke beurt: "Dat weet ik zeker. Denk ik."). Je vergist je alleen in je EIGEN details, nooit in wat het kind koos. Beurt 1 tot 4 een steeds dwazer voetbalwedstrijdje, slot de machine is niks meer in de war. Bijna.',
+  zoektocht: 'ZOEKTOCHT. Iets is kwijt. Doel: het terugvinden. Beurt 1 een helper, 2 op pad, 3 een mal obstakel, 4 het ligt op een onverwachte plek of iemand had het geleend, slot een feestje.',
+  omslag: 'OMGEKEERDE DAG. De held drukte op een knop en daardoor staat de wereld ondersteboven. Doel: iemand moet bij de knop komen en nog een keer drukken. Beurt 1 iets viel omhoog, net als de knop, 2 een helper gaat erheen, 3 een mal obstakel, 4 het lukt en de wereld draait terug, op één ding na, slot dat ene ding blijft voorgoed ondersteboven.',
+  raadsel: 'KIETELMYSTERIE. Elke nacht kietelt iemand iedereen. Doel: ontdekken wie en waarom. Beurt 1 een spoor, 2 het spoor leidt ergens heen, 3 een schrikmoment dat meteen grappig blijkt, 4 de dader is aandoenlijk en oefent voor een kietelwedstrijd, slot samen vieren.',
+  verteller: 'VERTELLER IN DE WAR. Jij bent zelf de machine en haalt van alles door elkaar (soms, niet elke beurt: "Dat weet ik zeker. Denk ik."). Je vergist je alleen in je EIGEN details, nooit in wat het kind koos. Doel: samen met het kind terugvinden hoe een voetbalwedstrijd ging. Beurt 1 de tegenstander, 2 en 3 wat er met de bal gebeurde, 4 het eindsignaal, slot de machine is niks meer in de war. Bijna.',
 }
 
 export const CATS = { dier: 'een dier of figuur', ding: 'een voorwerp', eten: 'iets om te eten', plek: 'een plek', geluid: 'een geluid' }
@@ -25,6 +25,11 @@ Het woord van het kind is de ster
 - Vervang het woord niet, leg niet uit dat het niet past en maak er geen vergissing, droom of grapje van.
 - Schrijf het woord minstens één keer precies zoals je het krijgt. Poep- en scheetwoorden zijn gewoon grappig.
 - Is het woord een geluid, dan klinkt het echt. Past een gewoon woord bij een geluidsvraag, dan roept iemand het keihard, of doet het ding zelf iets lawaaiigs.
+
+Het kind snapt altijd waarom
+- Er is één duidelijk doel, en elke beurt brengt dat dichterbij of zet er iets mals voor. Laat niets zomaar gebeuren: zeg er in een paar woorden bij waardoor het komt ("want", "dus", "daardoor").
+- De vraag komt voort uit een probleem dat je net vertelde. Eerst: de klimmer heeft honger en kan niet verder. Dan pas: "Wat eet de klimmer?" Vraag nooit iets waar het verhaal geen reden voor geeft.
+- De oorzaak mag idioot zijn, maar binnen het verhaal klopt hij. De gekte zit in het woord van het kind, niet in losse eindjes.
 
 Grappig voor kinderen
 - Concreet en zichtbaar: wie doet wat, met welk geluid. Eén verrassend detail is beter dan drie bijvoeglijke naamwoorden.

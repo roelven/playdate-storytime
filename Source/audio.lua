@@ -110,4 +110,31 @@ function Audio.record(seconds, done)
 	if ok then snd.micinput.startListening() end
 	return Audio.recording
 end
+
+-- Maakt een opname even hard als de spelgeluiden. Geeft een functie die per beeldje een stukje doet
+-- en aan het eind de sample teruggeeft (de oude als bewerken niet lukt).
+function Audio.louder(sample)
+	local path <const> = "geluid/nieuw"
+	local co = coroutine.create(function()
+		playdate.file.mkdir("geluid")
+		if not sample:save(path .. ".pda") then return sample end
+		local f = playdate.file.open(path .. ".pda", playdate.file.kFileRead)
+		if not f then return sample end
+		local bytes = f:read(playdate.file.getSize(path .. ".pda"))
+		f:close()
+		coroutine.yield()
+		local out = bytes and Loud.process(bytes, coroutine.yield)
+		if not out then return sample end
+		f = playdate.file.open(path .. ".pda", playdate.file.kFileWrite)
+		if not f then return sample end
+		f:write(out)
+		f:close()
+		return snd.sample.new(path) or sample
+	end)
+	return function()
+		local ok, r = coroutine.resume(co)
+		if not ok then print("harder zetten mislukt: " .. tostring(r)) return sample end
+		if coroutine.status(co) == "dead" then return r end
+	end
+end
 function Audio.level() return snd.micinput.getLevel() or 0 end

@@ -1,6 +1,6 @@
 # De Verhalenmachine
 
-A Playdate story game in Dutch for kids aged 6 to 10. The machine starts a story and asks a question. The child picks a word, grinds it up with the crank, and the word becomes a literal part of the story, however absurd. After five words there's an ending that brings every word back, and the story goes on the bookshelf.
+A Playdate story game in Dutch for kids aged 6 to 10. The machine starts a story and asks a question. The child picks a word, grinds it up with the crank, and the word becomes a literal part of the story, however absurd. After five words there's an ending that brings every word back, and the child chooses whether the story goes on the bookshelf (which holds the last 20).
 
 ![Title](docs/img/titel.png) ![Picking a word](docs/img/kies.png)
 ![Story](docs/img/vertel.png) ![The end](docs/img/einde.png)
@@ -10,10 +10,13 @@ The game is complete without internet. An optional relay lets Claude write the s
 ## Build and play
 
 ```sh
-pdc Source build/Verhalenmachine.pdx
+make            # build/Verhalenmachine.pdx
+make run        # build and open in the Simulator
+make zip        # build/Verhalenmachine.zip for sideloading
+make test       # engine and relay tests (needs Lua 5.4 and Node 22+)
 ```
 
-Open the `.pdx` in the Simulator, or zip it and sideload it at https://play.date/account/sideload/.
+The SDK is found through `PLAYDATE_SDK_PATH`, `~/.Playdate/config` or `~/Developer/PlaydateSDK`. Sideload the zip at https://play.date/account/sideload/.
 
 | Control | Does |
 |---|---|
@@ -22,7 +25,7 @@ Open the `.pdx` in the Simulator, or zip it and sideload it at https://play.date
 | A | Choose, next. While text appears: show it all at once |
 | B | Different words, back |
 
-With the crank docked, everything still works and the text appears by itself.
+With the crank docked, the text appears by itself. The machine does wait for you to crank it; pressing A ten times works too.
 
 ## The AI storyteller (optional)
 
@@ -60,13 +63,15 @@ If anything fails (no wifi, timeout, bad output, budget), the game carries on wi
 | `Source/words.lua` | Word bank, articles and plurals for typed words |
 | `Source/data/blocklist.txt` | Blocked words, shared with the relay |
 | `relay/prompt.mjs` | The storyteller prompt |
+| `docs/scenes.md` | Every screen and drawing, with sizes, for redesigning them |
 | `tools/` | Turns icons and font into 1-bit assets (`npm i && npm run assets`) |
 
 ## Tests
 
 ```sh
+make test
+make simulate                      # all six Simulator scenarios (Linux)
 lua5.4 tests/story_test.lua        # add "lees" to read sample stories
-(cd relay && npm test)
 tests/simulate.sh kies             # plays the game in the Simulator; also typ, live, uitval, opname, toetsen
 ```
 
@@ -74,12 +79,10 @@ Screenshots land in `build/shots-*`. `opname` and `toetsen` need `xdotool`.
 
 ## Not tested yet
 
-- A real Playdate: speed, sound, and how the crank feels
+- On a real Playdate: how long making a recording louder takes
 - A real network connection from the Playdate to the relay (the tests fake that connection, then replay the same requests against the real relay)
 - The live Claude API: story quality with the final prompt, waiting time and cost
-- Recording with a working microphone, and replaying a saved recording
 - The Docker image
-- Children
 
 ## Credits
 

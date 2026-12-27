@@ -1,5 +1,5 @@
 -- lua5.4 tests/story_test.lua   (vanuit de hoofdmap)
-for _, f in ipairs { "words", "guard", "tales", "story" } do dofile("Source/" .. f .. ".lua") end
+for _, f in ipairs { "words", "guard", "tales", "story", "loud" } do dofile("Source/" .. f .. ".lua") end
 math.randomseed(7)
 local n = 0
 local function check(c, m) n = n + 1; if not c then error(m, 2) end end
@@ -76,6 +76,21 @@ check(not s:nextLive { text = "Een tractor kwam binnen.", question = "Waar?", ne
 check(s.parts[2].text == "Een *tractor* kwam binnen." and s.words[1].icon == "bus" and s.cat == "plek", "live tekst")
 s:accept(Words.byId.maan)
 check(s:nextLive { text = "Einde bij de maan.", ending = true }, "live vroeg einde")
+
+-- Opname harder zetten
+local function pda(amp, len, dc)
+	local t = {}
+	for i = 1, 44100 do t[i] = ("<h"):pack(math.floor((i < len and math.sin(i * .06) * amp or 0) + (dc or 0))) end
+	return "Playdate AUD" .. ("<I3B"):pack(44100, 2) .. table.concat(t)
+end
+local function peak(b) local p = 0 for i = 17, #b - 1, 2 do p = math.max(p, math.abs((("<h"):unpack(b, i)))) end return p end
+for _, amp in ipairs { 1200, 5000, 20000, 32000 } do
+	local out = Loud.process(pda(amp, 20000, 300))
+	check(#out > 88000 and out:sub(1, 16) == pda(1, 1):sub(1, 16), "kop of lengte")
+	check(peak(out) > 27000 and peak(out) <= 32767, "piek bij " .. amp .. ": " .. peak(out))
+end
+check(not Loud.process(pda(0, 1)), "stilte blijft met rust")
+check(not Loud.process("RIFF" .. ("x"):rep(400)), "onbekend bestand blijft met rust")
 
 print(("ok: %d controles. Langste stuk %d, slot %d, vraag %d tekens"):format(n, longest, longestEnd, longestQ))
 if arg[1] == "lees" then
