@@ -20,12 +20,12 @@ The SDK is found through `PLAYDATE_SDK_PATH`, `~/.Playdate/config` or `~/Develop
 
 | Control | Does |
 |---|---|
-| Crank | Turn the word reel, grind the word, pull the story out of the machine |
+| Crank | Turn the word reel, grind the word, speed up the text |
 | D-pad | Turn the reel |
 | A | Choose, next. While text appears: show it all at once |
 | B | Different words, back |
 
-With the crank docked, the text appears by itself. The machine does wait for you to crank it; pressing A ten times works too.
+The text appears by itself; cranking makes it go faster. The machine does wait for you to crank it; pressing A ten times works too.
 
 ## The AI storyteller (optional)
 

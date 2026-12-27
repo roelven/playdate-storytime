@@ -12,12 +12,12 @@ local KNEE <const> = .7 * 32767      -- daarboven zacht afronden in plaats van k
 local MAX_GAIN <const> = 30          -- stilte blijft stilte, geen orkaan van ruis
 local SILENT <const> = 60
 
--- pause wordt af en toe aangeroepen, zodat het scherm blijft bewegen. Geeft nil terug als er niets te doen valt.
+-- pause wordt af en toe aangeroepen, zodat het scherm blijft bewegen. Geeft nil en de reden terug als het niet kan.
 function Loud.process(bytes, pause)
 	pause = pause or function() end
-	if bytes:sub(1, 12) ~= "Playdate AUD" or bytes:byte(16) ~= MONO16 then return nil end
+	if bytes:sub(1, 12) ~= "Playdate AUD" or bytes:byte(16) ~= MONO16 then return nil, "formaat" end
 	local blocks = (#bytes - HEAD) // (N * 2)
-	if blocks == 0 then return nil end
+	if blocks == 0 then return nil, "leeg" end
 
 	-- meten: hoogste piek en hardste venster, zonder gelijkspanning van de microfoon
 	local total = 0
@@ -42,7 +42,7 @@ function Loud.process(bytes, pause)
 		end
 		if b % 32 == 31 then pause() end
 	end
-	if peak < SILENT then return nil end
+	if peak < SILENT then return nil, "stil" end
 
 	local gain = math.min(MAX_GAIN, math.max(PEAK / peak, TARGET / loudest))
 	local room = 32767 - KNEE

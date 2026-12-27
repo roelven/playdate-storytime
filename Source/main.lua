@@ -60,6 +60,7 @@ State.title = {
 			end
 		end
 		UI.hint("A", "Start", 262, 206)
+		UI.small:drawText("v" .. playdate.metadata.version, 8, 218)
 		if Input.a() then Audio.pick() go(s.sel == 1 and "theme" or "shelf") end
 	end,
 }
@@ -112,7 +113,7 @@ State.tell = {
 		s.idx = idx
 		s.part = Book.parts[idx]
 		s.pages = UI.layout(s.part.text, 380)
-		s.page, s.n, s.idle = 1, 0, 0
+		s.page, s.n = 1, 0
 		s.words = {}
 		for i = 1, idx do if Book.parts[i].word then s.words[#s.words + 1] = Book.parts[i].word end end
 		s.sounded = false
@@ -122,10 +123,8 @@ State.tell = {
 		local full = s.n >= page.n
 		if not full then
 			local before = s.n // 1
-			local c = math.abs(Input.crank())
-			if Input.docked() then c = 7 end      -- geen zwengel: de machine praat zelf
-			s.n = math.min(page.n, s.n + math.min(c * .13, 3))
-			s.idle = c == 0 and s.idle + 1 or 0
+			-- de tekst komt vanzelf; draaien maakt hem alleen sneller
+			s.n = math.min(page.n, s.n + math.min(.9 + math.abs(Input.crank()) * .13, 3))
 			if Input.a() then s.n = page.n end
 			if s.n // 1 > before then s.speak = (s.speak or 0) + 1 end
 		end
@@ -146,8 +145,6 @@ State.tell = {
 				gfx.setImageDrawMode(gfx.kDrawModeFillWhite) UI.center(UI.bold, "A", 209, 386) gfx.setImageDrawMode(gfx.kDrawModeCopy)
 			end
 			if s.wasFull and Input.a() then s:next() return end
-		elseif s.idle > 40 then
-			playdate.ui.crankIndicator:draw()
 		end
 		s.wasFull = full
 		if Input.b() and s.page > 1 then s.page, s.n = s.page - 1, 0 s.wasFull = false end
@@ -258,14 +255,25 @@ State.record = {
 			for i = 1, 3 do if l * 4 > i * .5 then gfx.setLineWidth(3) gfx.drawCircleAtPoint(200, 100, 46 + i * 12) end end
 			gfx.drawRect(60, 180, 280, 18)
 			gfx.fillRect(60, 180, 280 * math.min(1, t / (REC_SEC * 30)), 18)
-			if s.sample then s.phase, s.step = "harder", Audio.louder(s.sample)
+			if s.sample then s.phase, s.step, s.klaar, t = "harder", Audio.louder(s.sample), nil, 0
 			elseif t > REC_SEC * 30 + 90 then s.phase = "mis" end
 		elseif s.phase == "harder" then
-			UI.center(UI.bold, "Even harder zetten...", 170)
-			local r = s.step()
-			if r then s.sample, s.phase = r, "luister" Audio.word({ sample = r }) end
+			UI.center(UI.bold, "Even harder zetten" .. ("."):rep(t // 8 % 4), 170)
+			if not s.klaar then
+				local r, gain, why = s.step()
+				if r then
+					s.klaar, s.sample = true, r
+					if gain then s.note = ("%.1f keer harder gezet"):format(gain):gsub("%.", ",")
+					elseif why == "stil" then s.note = "Ik hoorde bijna niks..."
+					else s.note = "Niet harder gezet (" .. why .. ")" end
+				end
+			elseif t > 30 then
+				s.phase = "luister"
+				Audio.word({ sample = s.sample })
+			end
 		elseif s.phase == "luister" then
-			UI.center(UI.bold, "Is dit hem?", 170)
+			UI.center(UI.bold, "Is dit hem?", 152)
+			UI.center(UI.small, s.note, 184)
 			UI.hint("A", "Ja!", 326, 212) UI.hint("B", "Nog een keer", 8, 212)
 			if Input.b() then s:enter() return end
 			if Input.a() then
