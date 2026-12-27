@@ -5,6 +5,7 @@ import "words"
 import "guard"
 import "tales"
 import "story"
+import "loud"
 import "audio"
 import "ui"
 import "live"
@@ -257,8 +258,12 @@ State.record = {
 			for i = 1, 3 do if l * 4 > i * .5 then gfx.setLineWidth(3) gfx.drawCircleAtPoint(200, 100, 46 + i * 12) end end
 			gfx.drawRect(60, 180, 280, 18)
 			gfx.fillRect(60, 180, 280 * math.min(1, t / (REC_SEC * 30)), 18)
-			if s.sample then s.phase = "luister" Audio.word({ sample = s.sample })
+			if s.sample then s.phase, s.step = "harder", Audio.louder(s.sample)
 			elseif t > REC_SEC * 30 + 90 then s.phase = "mis" end
+		elseif s.phase == "harder" then
+			UI.center(UI.bold, "Even harder zetten...", 170)
+			local r = s.step()
+			if r then s.sample, s.phase = r, "luister" Audio.word({ sample = r }) end
 		elseif s.phase == "luister" then
 			UI.center(UI.bold, "Is dit hem?", 170)
 			UI.hint("A", "Ja!", 326, 212) UI.hint("B", "Nog een keer", 8, 212)
@@ -277,12 +282,13 @@ State.record = {
 }
 
 -- ---------------------------------------------------------------- malen
--- Draaien om het woord te vermalen. Verbergt meteen de wachttijd van de AI-verteller.
-local TURNS <const> = 540
+-- Het kind draait de machine aan, daarna maalt hij zelf verder. Verbergt meteen de wachttijd van de AI-verteller.
+local TURNS <const> = 900   -- tweeënhalve slag
+local WORK <const> = 50     -- zo lang maalt de machine minstens zelf, in beeldjes
 State.grind = {
 	enter = function(s, w)
 		local st = Book.story
-		s.w, s.p, s.ang, s.idle = w, 0, 0, 0
+		s.w, s.p, s.ang, s.idle, s.work = w, 0, 0, 0, nil
 		st:accept(w)
 		if Live.on then
 			Live.ask {
@@ -296,14 +302,18 @@ State.grind = {
 		Audio.gulp()
 	end,
 	update = function(s)
-		local st = Book.story
 		local c = math.abs(Input.crank())
-		if Input.docked() then c = 14 end
-		if Input.a() then c = c + 90 end
-		s.idle = c == 0 and s.idle + 1 or 0
+		if Input.a() then c = c + 90 end      -- kapotte zwengel? A drukken werkt ook
+		if s.work then
+			s.work = s.work + 1
+			c = 26
+		else
+			s.idle = c == 0 and s.idle + 1 or 0
+			if t > 12 then s.p = math.min(TURNS, s.p + c) end
+			if s.p >= TURNS then s.work = 0 Audio.pick() end
+		end
 		local before = s.ang // 45
 		s.ang = s.ang + c
-		if t > 12 then s.p = math.min(TURNS, s.p + c) end
 		if s.ang // 45 ~= before then Audio.grind(s.p / TURNS) end
 
 		gfx.clear()
@@ -314,30 +324,34 @@ State.grind = {
 			gfx.clearClipRect()
 		end
 		UI.machine(115, 98, s.ang, "kauw", t)
-		local waiting = s.p >= TURNS and Live.busy
-		UI.font:drawText(waiting and "Hij denkt na..." or "Draaien maar!", 8, 212)
-		gfx.setColor(gfx.kColorBlack) gfx.setLineWidth(2)
-		gfx.drawRoundRect(268, 218, 122, 14, 6)
-		gfx.fillRoundRect(268, 218, 122 * s.p / TURNS, 14, 6)
-		if s.idle > 40 then playdate.ui.crankIndicator:draw() end
-
-		if s.p >= TURNS then
-			if st.mode == "live" or Live.on or Live.busy then
-				local r = Live.poll()
-				if not r then return end
-				if r.bad then st:reject() go("sneeze") return end
-				if r.fail then
-					-- eerste beurt: het gewone verhaal past nog precies; later: losse stukken
-					if st.mode == "live" then st:nextLoose(s.w) else st:nextLocal() end
-				else
-					st:nextLive(r)
-				end
-			else
-				st:nextLocal()
-			end
-			Audio.ding()
-			go("tell", #Book.parts)
+		if s.work then
+			UI.center(UI.bold, s.work >= WORK and "Hij denkt na..." or "Hij doet het!", 210)
+		else
+			UI.font:drawText("Draaien maar!", 8, 212)
+			gfx.setColor(gfx.kColorBlack) gfx.setLineWidth(2)
+			gfx.drawRoundRect(170, 218, 122, 14, 6)
+			gfx.fillRoundRect(170, 218, 122 * s.p / TURNS, 14, 6)
+			if Input.docked() or s.idle > 40 then playdate.ui.crankIndicator:draw() end
 		end
+		if s.work and s.work >= WORK then s:finish() end
+	end,
+	finish = function(s)
+		local st = Book.story
+		if st.mode == "live" or Live.on or Live.busy then
+			local r = Live.poll()
+			if not r then return end
+			if r.bad then st:reject() go("sneeze") return end
+			if r.fail then
+				-- eerste beurt: het gewone verhaal past nog precies; later: losse stukken
+				if st.mode == "live" then st:nextLoose(s.w) else st:nextLocal() end
+			else
+				st:nextLive(r)
+			end
+		else
+			st:nextLocal()
+		end
+		Audio.ding()
+		go("tell", #Book.parts)
 	end,
 }
 
@@ -348,11 +362,11 @@ State.fin = {
 		for _, p in ipairs(Book.parts) do if p.word then s.words[#s.words + 1] = p.word end end
 		if Book.story then
 			Book.title = Book.theme.v.held .. " en " .. s.words[1].de
-			Shelf.save(Book)
-			s.new = true
+			s.vraag = true      -- een nieuw verhaal: het kind kiest of het de kast in gaat
 		else
-			s.new = false
+			s.vraag = false
 		end
+		s.kop = "Einde!"
 		Book.story = nil
 		Audio.fanfare()
 	end,
@@ -364,7 +378,7 @@ State.fin = {
 			if i % 2 == 0 then gfx.fillRect(x, y, 5, 5) else gfx.drawCircleAtPoint(x, y, 3) end
 		end
 		UI.panel(20, 8, 360, 78)
-		UI.center(UI.big, "Einde!", 4)
+		UI.center(UI.big, s.kop, 4)
 		UI.center(UI.bold, Book.title, 46)
 		-- optocht
 		local all = { { icon = Book.theme.heldIcon } }
@@ -375,9 +389,24 @@ State.fin = {
 			UI.word(w, x, 176 - math.abs(math.sin(t / 5 + i)) * 10, 64)
 		end
 		UI.panel(4, 202, 392, 36)
-		UI.hint("A", "Nog een!", 14, 208)
-		UI.hint("B", s.new and "Staat in de kast" or "Boekenkast", 196, 208)
-		if t > 20 and Input.a() then Audio.pick() go("theme") elseif t > 20 and Input.b() then Audio.back() go("shelf") end
+		local a, b = t > 20 and Input.a(), t > 20 and Input.b()
+		if s.vraag then
+			UI.hint("A", "Bewaren", 14, 208)
+			UI.hint("B", "Niet bewaren", 196, 208)
+			if a then
+				Shelf.save(Book)
+				Audio.ding()
+				s.vraag, s.kop, t = false, "In de kast!", 0
+			elseif b then
+				Audio.back()
+				s.vraag, t = false, 0
+			end
+		else
+			local kast = #Shelf.books() > 0
+			UI.hint("A", "Nog een!", 14, 208)
+			UI.hint("B", kast and "Boekenkast" or "Naar begin", 196, 208)
+			if a then Audio.pick() go("theme") elseif b then Audio.back() go(kast and "shelf" or "title") end
+		end
 	end,
 }
 

@@ -9,7 +9,8 @@ Input.b = function() return press == "b" end
 Input.left = function() return press == "left" end
 Input.right = function() return press == "right" end
 Input.crank = function() return crank end
-Input.docked = function() return false end
+local docked = false
+Input.docked = function() return docked end
 
 local log, sent = {}, {}
 local function say(s) log[#log + 1] = s end
@@ -60,7 +61,7 @@ if MODE == "live" or MODE == "uitval" then
 					question = not last and "Wat vindt " .. q.word .. " daarvan?" or nil, next = not last and order[q.turn] or nil,
 					icon = q.word == "spijkers" and "ladder" or nil, ending = last or nil }
 			end
-			step = n + 45 -- langer dan het draaien duurt: test ook "Hij denkt na..."
+			step = n + 130 -- langer dan het draaien duurt: test ook "Hij denkt na..."
 			return true
 		end
 		function c:tick() if step and n >= step then step = nil if onData then onData() end onDone() end end
@@ -68,7 +69,7 @@ if MODE == "live" or MODE == "uitval" then
 		return c
 	end }
 end
-local recorded = false
+local recorded, grinds = false, 0
 playdate.display.setRefreshRate(MODE == "toetsen" and 30 or 0) -- zo snel als het kan
 local real = playdate.update
 function playdate.update()
@@ -94,12 +95,32 @@ function playdate.update()
 	elseif Now == "grind" and MODE == "toetsen" then
 		say("getypt: " .. Book.story.words[1].w)
 		return finish(true)
-	elseif Now == "grind" then crank = 20 if since == 8 or since == 45 then shot("maal") end
+	elseif Now == "grind" and grinds == 0 then
+		-- zwengel ingeklapt en niks doen: dan mag de machine niet vanzelf beginnen
+		docked = true
+		if since == 60 then shot("wacht") end
+		if since == 80 then
+			if State.grind.p ~= 0 then say("maalt vanzelf") return finish(false) end
+			docked, grinds = false, 1
+		end
+	elseif Now == "grind" then crank = 20 if since == 8 or since == 90 then shot("maal") end
+	elseif Now == "fin" and MODE == "typ" and since > 60 then
+		-- niet bewaren: dan moet de kast leeg blijven
+		if since == 61 then press = "b" elseif since == 90 then
+			shot("niet-bewaard")
+			if #Shelf.books() ~= 0 then say("toch bewaard") return finish(false) end
+			return finish(true)
+		end
+	elseif Now == "fin" and since == 90 then
+		shot("bewaard")
+		if #Shelf.books() ~= 1 then say("niet bewaard") return finish(false) end
+		press = "b"
 	elseif Now == "fin" and since == 60 then
 		shot("einde") stories = stories + 1
 		for _, p in ipairs(Book.parts) do say(p.text) end
 		say("live: " .. tostring(Live.on))
-		press = "b"
+		if #Shelf.books() ~= 0 then say("bewaard zonder te vragen") return finish(false) end
+		if MODE ~= "typ" then press = "a" end
 	elseif Now == "shelf" and since == 20 then
 		shot("kast")
 		return finish(true)
