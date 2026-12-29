@@ -82,7 +82,7 @@ local function reel(s, items, title, bg, draw, label, solo)
 			local i = (s.sel - 1 + off) % #items + 1
 			local x = 200 + off * STAP + s.slide
 			local big = math.abs(x - 200) < 50
-			draw(items[i], x, big and 166 or 150, big and 96 or 64)
+			draw(items[i], x, big and 160 or 146, big and 96 or 64)
 		end
 	end
 	gfx.clearClipRect()

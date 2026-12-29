@@ -15,15 +15,17 @@ const save = (p, d) => writeFileSync(out + p, Buffer.from(d.split(',')[1], 'base
 const browser = await pw.chromium.launch()
 const page = await browser.newPage()
 
+// Drawing size within the 96 or 64 px canvas. Shrinks towards the bottom centre, so feet stay on the ground.
+const SCALE = 0.85
 for (const size of [96, 64]) {
   mkdirSync(`${out}images/i${size}`, { recursive: true })
   for (const [id, hex] of Object.entries(icons)) {
     const dir = here + 'node_modules/openmoji/'
     const color = readFileSync(hex === 'custom' ? `${here}${id}.svg` : `${dir}color/svg/${hex}.svg`, 'utf8')
     const line = hex === 'custom' ? color.replace(/<(path|circle) class="fill" fill="#9b9b9b"[^>]*>/g, '') : readFileSync(`${dir}black/svg/${hex}.svg`, 'utf8')
-    save(`images/i${size}/${id}.png`, await page.evaluate(async ([c, l, n]) => {
+    save(`images/i${size}/${id}.png`, await page.evaluate(async ([c, l, n, scale]) => {
       const load = async s => { const i = new Image(); i.src = s; await i.decode(); return i }
-      const px = async (s) => { const k = document.createElement('canvas'); k.width = k.height = n; const g = k.getContext('2d'); g.imageSmoothingQuality = 'high'; const m = n * 0.06; g.drawImage(await load(s), -m, -m, n + 2 * m, n + 2 * m); return g.getImageData(0, 0, n, n).data }
+      const px = async (s) => { const k = document.createElement('canvas'); k.width = k.height = n; const g = k.getContext('2d'); g.imageSmoothingQuality = 'high'; const w = n * 1.12 * scale; g.drawImage(await load(s), (n - w) / 2, n * (1 - 1.06 * scale), w, w); return g.getImageData(0, 0, n, n).data }
       const C = await px(c), L = await px(l)
       const k = document.createElement('canvas'); k.width = k.height = n
       const g = k.getContext('2d'), o = g.createImageData(n, n)
@@ -39,7 +41,7 @@ for (const size of [96, 64]) {
         o.data[i + 3] = black || inside ? 255 : 0
       }
       g.putImageData(o, 0, 0); return k.toDataURL()
-    }, [uri(color), uri(line), size]))
+    }, [uri(color), uri(line), size, SCALE]))
   }
 }
 
