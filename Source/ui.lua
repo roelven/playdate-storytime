@@ -122,11 +122,20 @@ end
 -- Gecentreerd, en over meer regels als het moet
 function UI.centerWrap(font, text, y, width, h)
 	gfx.setFont(font)
+	local tw, th = gfx.getTextSizeForMaxWidth(UI.sanitize(text), width)
+	UI.plate(200 - tw / 2 - 4, y, tw + 8, th)
 	gfx.drawTextInRect(UI.sanitize(text), 200 - width / 2, y, width, h or 80, nil, "...", kTextAlignment.center)
+end
+
+-- Wit vlak achter tekst, zodat die leesbaar blijft op een tekening
+function UI.plate(x, y, w, h)
+	gfx.setColor(gfx.kColorWhite)
+	gfx.fillRoundRect(x, y, w, h, 6)
 end
 
 -- Knophint: zwart rondje met letter, plus tekst
 function UI.hint(letter, text, x, y)
+	UI.plate(x - 3, y - 2, 38 + UI.font:getTextWidth(text), 28)
 	gfx.setColor(gfx.kColorBlack)
 	gfx.fillCircleAtPoint(x + 12, y + 12, 12)
 	gfx.setImageDrawMode(gfx.kDrawModeFillWhite)
@@ -174,115 +183,63 @@ function UI.word(w, cx, bottom, size)
 	end
 end
 
-local function gear(cx, cy, r, teeth, ang)
-	local pts = {}
-	for i = 0, teeth * 4 - 1 do
-		local rr = (i % 4 < 2) and r or r * .76
-		local a = math.rad(ang) + (i + .5) * math.pi / (teeth * 2)
-		pts[#pts + 1] = cx + math.cos(a) * rr
-		pts[#pts + 1] = cy + math.sin(a) * rr
-	end
-	gfx.setColor(gfx.kColorWhite)
-	gfx.fillPolygon(table.unpack(pts))
-	gfx.setColor(gfx.kColorBlack)
-	gfx.setLineWidth(2)
-	gfx.drawPolygon(table.unpack(pts))
-	gfx.fillCircleAtPoint(cx, cy, r * .25)
+-- Tekeningen uit art/, gesneden door tools/cut_art.sh
+local function art(path)
+	local k = "images/" .. path
+	if cache[k] == nil then cache[k] = gfx.image.new(k) or false end
+	assert(cache[k], "tekening mist: " .. path)
+	return cache[k]
 end
 
--- De Verhalenmachine zelf. mood: "blij" | "kauw" | "nies"
-function UI.machine(x, y, ang, mood, t)
-	local shake = mood == "kauw" and math.sin(ang / 20) * 2 or 0
-	x = x + shake
-	-- trechter
-	gfx.setColor(gfx.kColorWhite) gfx.fillPolygon(x + 34, y - 34, x + 116, y - 34, x + 92, y + 4, x + 58, y + 4)
-	gfx.setColor(gfx.kColorBlack) gfx.setLineWidth(3) gfx.drawPolygon(x + 34, y - 34, x + 116, y - 34, x + 92, y + 4, x + 58, y + 4)
-	-- poten en romp
-	gfx.fillRect(x + 18, y + 104, 14, 10) gfx.fillRect(x + 118, y + 104, 14, 10)
-	gfx.setColor(gfx.kColorWhite) gfx.fillRoundRect(x, y, 150, 106, 14)
-	gfx.setColor(gfx.kColorBlack) gfx.drawRoundRect(x, y, 150, 106, 14)
-	gear(x + 158, y + 34, 22, 8, ang)
-	gear(x + 158, y + 72, 15, 6, -ang * 1.45)
+-- Een heel scherm als achtergrond
+function UI.screen(name) art("bg/scherm-" .. name):draw(0, 0) end
+
+function UI.hero(theme, cx, bottom) art("held/" .. theme.id):draw(cx - 32, bottom - 64) end
+
+-- De Verhalenmachine zelf. mood: "blij" | "kauw" | "nies" | "opgelucht"; druk = stand van de meter, 0 tot 1
+local MONDEN <const> = { "mond-kauw1", "mond-kauw2", "mond-kauw3", "mond-kauw2" }
+function UI.machine(x, y, ang, mood, t, druk)
+	if mood == "kauw" then x = x + math.sin(ang / 20) * 2 end
+	x, y = math.floor(x + 1.5), y - 36
+	art("machine/romp"):draw(x, y)
+	art("machine/tandwiel-groot"):drawRotated(x + 86, y + 78, ang)
+	art("machine/tandwiel-klein"):drawRotated(x + 93, y + 105, -ang * 1.5)
+	-- meter
+	local w = math.rad(-120 + 240 * (druk or .15 + .05 * math.sin(t / 7)))
+	gfx.setColor(gfx.kColorBlack) gfx.setLineWidth(1)
+	gfx.drawLine(x + 70, y + 102, x + 70 + math.sin(w) * 5, y + 102 - math.cos(w) * 5)
 	-- gezicht
-	local blink = t % 110 < 5
-	for _, ex in ipairs { 48, 100 } do
-		if mood == "nies" then
-			gfx.drawLine(x + ex - 9, y + 26, x + ex + 7, y + 34) gfx.drawLine(x + ex - 9, y + 42, x + ex + 7, y + 34)
-		elseif blink then
-			gfx.drawLine(x + ex - 10, y + 34, x + ex + 10, y + 34)
-		else
-			gfx.setColor(gfx.kColorWhite) gfx.fillCircleAtPoint(x + ex, y + 34, 13)
-			gfx.setColor(gfx.kColorBlack) gfx.drawCircleAtPoint(x + ex, y + 34, 13)
-			local look = mood == "kauw" and ang * 2 or ang / 3
-			gfx.fillCircleAtPoint(x + ex + math.cos(math.rad(look)) * 5, y + 34 + math.sin(math.rad(look)) * 5, 5)
-		end
-	end
-	if mood == "kauw" then
-		local o = math.abs(math.sin(math.rad(ang))) * 14 + 4
-		gfx.fillRoundRect(x + 50, y + 74 - o / 2, 50, o, 6)
-	elseif mood == "nies" then
-		gfx.fillCircleAtPoint(x + 75, y + 72, 13)
-	else
-		gfx.drawArc(x + 75, y + 56, 24, 110, 250)
-	end
+	local ogen = mood == "nies" and "knijp" or mood == "opgelucht" and "blij" or t % 110 < 5 and "dicht" or "open"
+	art("machine/ogen-" .. ogen):draw(x + 31, y + 60)
+	if mood == "nies" then art("machine/mond-nies"):draw(x + 35, y + 84)
+	elseif mood == "kauw" then
+		local m = art("machine/" .. MONDEN[ang // 60 % 4 + 1])
+		m:draw(x + 45 - m:getSize() // 2, y + 84)
+	else art("machine/mond-lach"):draw(x + 35, y + 84) end
+	-- zwengel: van opzij gezien draait de arm in een smalle ellips, het handvat wijst altijd naar rechts
+	local a = math.rad(ang)
+	local hx, hy = x + 134, y + 78
+	local gx, gy = hx + 7 * math.cos(a), hy - 24 * math.cos(a)
+	gx = gx + 5 * math.sin(a)
+	gfx.setLineCapStyle(gfx.kLineCapStyleRound)
+	gfx.setColor(gfx.kColorBlack) gfx.setLineWidth(7) gfx.drawLine(hx, hy, gx, gy)
+	gfx.setColor(gfx.kColorWhite) gfx.setLineWidth(4) gfx.drawLine(hx, hy, gx, gy)
+	gfx.setLineCapStyle(gfx.kLineCapStyleButt)
+	gfx.setColor(gfx.kColorWhite) gfx.fillCircleAtPoint(hx, hy, 5)
+	gfx.setColor(gfx.kColorBlack) gfx.setLineWidth(1) gfx.drawCircleAtPoint(hx, hy, 5) gfx.fillCircleAtPoint(hx, hy, 2)
+	art("machine/handvat"):draw(gx, gy - 6)
 end
+
+-- Nieswolkje dat links uit de machine vliegt
+function UI.puff(x, y, scale) art("machine/wolkje"):drawScaled(x, y, -scale, scale) end
 
 -- ------------------------------------------------------------------ achtergronden
 local H <const> = 112
-local function at(id, size, x, bottom)
-	local i = UI.icon(id, size)
-	if i then i:draw(x, bottom - size) end
-end
-local function ground(dither)
-	gfx.setColor(gfx.kColorBlack)
-	gfx.setDitherPattern(dither, gfx.image.kDitherTypeBayer8x8)
-	gfx.fillRect(0, H - 14, 400, 14)
-	gfx.setColor(gfx.kColorBlack)
-	gfx.setLineWidth(2)
-	gfx.drawLine(0, H - 14, 400, H - 14)
-end
-local backs = {
-	bos = function()
-		for i, x in ipairs { 58, 118, 196, 262, 330 } do at(i % 2 == 0 and "t_bos" or "den", i % 2 == 0 and 64 or 96, x, H - 10) end
-		ground(.7)
-		at("wolk", 64, 4, 52)
-	end,
-	ruimte = function()
-		gfx.setColor(gfx.kColorBlack) gfx.fillRect(0, 0, 400, H)
-		gfx.setColor(gfx.kColorWhite)
-		for i = 0, 40 do gfx.fillCircleAtPoint((i * 97) % 400, (i * 53) % 88, i % 7 == 0 and 2 or 1) end
-		at("planeet", 64, 296, 66)
-		gfx.fillEllipseInRect(-60, H - 26, 520, 80)
-	end,
-	piraten = function()
-		at("zeilboot", 64, 312, 78) at("wolk", 64, 120, 54)
-		gfx.setColor(gfx.kColorBlack) gfx.setLineWidth(2)
-		for r = 0, 1 do for x = 0, 400, 20 do gfx.drawArc(x + r * 10, H - 40 + r * 10, 10, 100, 260) end end
-		gfx.setColor(gfx.kColorWhite) gfx.fillRect(0, H - 22, 400, 22)
-		gfx.setColor(gfx.kColorBlack) gfx.drawLine(0, H - 22, 400, H - 22) gfx.drawLine(0, H - 11, 400, H - 11)
-		for x = 30, 400, 70 do gfx.drawLine(x, H - 22, x, H - 11) gfx.drawLine(x + 35, H - 11, x + 35, H) end
-	end,
-	draak = function()
-		at("kasteel", 96, 290, H - 8) at("wolk", 64, 150, 56) at("wolk", 64, 60, 44)
-		ground(.6)
-	end,
-}
-local backCache = {}
-function UI.backdrop(id)
-	if not backCache[id] then
-		local img = gfx.image.new(400, H, gfx.kColorWhite)
-		gfx.pushContext(img)
-		backs[id]()
-		gfx.popContext()
-		backCache[id] = img
-	end
-	backCache[id]:draw(0, 0)
-end
 
 -- Toneel: held links, daarnaast alle gekozen woorden die al in het verhaal zitten.
 function UI.scene(theme, words, t, popT)
-	UI.backdrop(theme.id)
-	UI.icon(theme.heldIcon, 64):draw(2, H - 72 - math.abs(math.sin(t / 9)) * 5)
+	art("bg/" .. theme.id):draw(0, 0)
+	UI.hero(theme, 34, H - 6 - math.abs(math.sin(t / 9)) * 5)
 	for i, w in ipairs(words) do
 		local hop = math.abs(math.sin(t / 9 + i * 1.3)) * 3
 		if i == #words and popT < 14 then hop = (14 - popT) ^ 2 * .5 end -- valt het verhaal in

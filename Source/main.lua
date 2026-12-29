@@ -67,32 +67,36 @@ State.title = {
 
 -- ---------------------------------------------------------------- keuzerol
 -- Eén rol voor thema's, woorden en boeken: draaien, A drukken, klaar.
-local function reel(s, items, title, draw, label)
+local STAP <const> = 116
+local function reel(s, items, title, bg, draw, label, solo)
 	local d = UI.steps()
-	if d ~= 0 then s.sel = (s.sel - 1 + d) % #items + 1 s.slide = d * 120 Audio.tick() end
+	if d ~= 0 then s.sel = (s.sel - 1 + d) % #items + 1 s.slide = d * STAP Audio.tick() end
 	s.slide = (s.slide or 0) * .6
 	gfx.clear()
+	UI.screen(bg)
 	UI.centerWrap(UI.bold, title, 0, 388, 66)
 	UI.panel(134, 64, 132, 112)
+	if solo then gfx.setClipRect(136, 66, 128, 108) end
 	for off = -2, 2 do
 		if off == 0 or #items > math.abs(off) then
 			local i = (s.sel - 1 + off) % #items + 1
-			local x = 200 + off * 128 + s.slide
+			local x = 200 + off * STAP + s.slide
 			local big = math.abs(x - 200) < 50
 			draw(items[i], x, big and 166 or 150, big and 96 or 64)
 		end
 	end
+	gfx.clearClipRect()
 	UI.center(UI.big, label(items[s.sel]), 170)
 end
 
 State.theme = {
 	enter = function(s) s.sel, s.slide = math.random(#Tales.themes), 0 Live.wake() end,
 	update = function(s)
-		reel(s, Tales.themes, "Waar gaat het verhaal over?",
+		reel(s, Tales.themes, "Waar gaat het verhaal over?", "thema",
 			function(it, x, y, size) UI.icon(it.icon, size):draw(x - size / 2, y - size) end,
 			function(it) return it.naam end)
-		UI.hint("A", "Kies", 314, 212)
-		if Live.available and Live.wanted then UI.font:drawText("AI-verteller aan", 8, 210) end
+		UI.hint("A", "Kies", 262, 212)
+		if Live.available and Live.wanted then UI.font:drawText("AI-verteller aan", 62, 207) end
 		if Input.b() then Audio.back() go("title") return end
 		if Input.a() then
 			Audio.pick()
@@ -173,10 +177,10 @@ State.ask = {
 	update = function(s)
 		local st = Book.story
 		local before = s.sel
-		reel(s, s.items, st.vraag, function(w, x, y, size) UI.word(w, x, y, size) end, function(w) return w.w end)
+		reel(s, s.items, st.vraag, "kies", function(w, x, y, size) UI.word(w, x, y, size) end, function(w) return w.w end)
 		if s.sel ~= before then Audio.word(s.items[s.sel]) end
-		UI.hint("A", "Kies", 314, 212)
-		UI.hint("B", "Andere", 8, 212)
+		UI.hint("A", "Kies", 268, 212)
+		UI.hint("B", "Andere", 60, 212)
 		if Input.b() then Audio.gulp() s:enter() return end
 		if Input.a() then
 			local w = s.items[s.sel]
@@ -198,15 +202,16 @@ State.typ = {
 	end,
 	update = function(s)
 		gfx.clear()
+		UI.screen("typen")
 		local w = playdate.keyboard.left()
 		local text = s.text or playdate.keyboard.text
 		if #text > 20 then text = text:sub(1, 20) if not s.done then playdate.keyboard.text = text end end
 		gfx.setFont(UI.bold)
-		gfx.drawTextInRect(UI.sanitize(Book.story.vraag), 10, 10, math.max(60, w - 20), 104)
-		UI.panel(10, 120, math.max(60, w - 20), 46)
+		gfx.drawTextInRect(UI.sanitize(Book.story.vraag), 10, 6, math.max(60, w - 20), 96)
+		UI.panel(10, 104, math.max(60, w - 20), 46)
 		local room = math.max(60, w - 20) - 28
-		gfx.setClipRect(16, 122, room + 14, 42)
-		UI.bold:drawText(text .. (t % 20 < 10 and "_" or ""), 18 + math.min(0, room - UI.bold:getTextWidth(text)), 124)
+		gfx.setClipRect(16, 106, room + 14, 42)
+		UI.bold:drawText(text .. (t % 20 < 10 and "_" or ""), 18 + math.min(0, room - UI.bold:getTextWidth(text)), 108)
 		gfx.clearClipRect()
 		if s.done and not playdate.keyboard.isVisible() then
 			if s.done == "stop" or not text:match("%S") then go("ask") return end
@@ -228,7 +233,8 @@ State.sneeze = {
 	end,
 	update = function(s)
 		gfx.clear()
-		UI.machine(115 + (t > 14 and t < 26 and math.random(-4, 4) or 0), 78, 0, t < 40 and "nies" or "blij", t)
+		UI.machine(115 + (t > 14 and t < 26 and math.random(-4, 4) or 0), 78, 0, t < 40 and "nies" or "opgelucht", t)
+		if t > 14 and t < 40 then UI.puff(108 - (t - 14) * 4, 122, 2) end
 		UI.center(UI.big, t < 40 and "HA... HATSJOE!" or "Oeps! Nu is het:", 0)
 		if t >= 40 then UI.center(UI.big, s.w.w, 196) end
 		if t > 110 or (t > 50 and Input.a()) then go("grind", s.w) end
@@ -241,10 +247,11 @@ State.record = {
 	enter = function(s) s.phase, s.sample = "klaar", nil end,
 	update = function(s)
 		gfx.clear()
+		UI.screen("opname")
 		UI.center(UI.big, "Maak een gek geluid!", 4)
 		UI.icon("microfoon", 96):draw(152, 56)
 		if s.phase == "klaar" then
-			UI.hint("A", "Opnemen", 266, 212) UI.hint("B", "Terug", 8, 212)
+			UI.hint("A", "Opnemen", 216, 212) UI.hint("B", "Terug", 58, 212)
 			if Input.b() then go("ask") return end
 			if Input.a() then
 				if Audio.record(REC_SEC, function(smp) s.sample = smp end) then s.phase, t = "opname", 0 else s.phase = "mis" end
@@ -274,7 +281,7 @@ State.record = {
 		elseif s.phase == "luister" then
 			UI.center(UI.bold, "Is dit hem?", 152)
 			UI.center(UI.small, s.note, 184)
-			UI.hint("A", "Ja!", 326, 212) UI.hint("B", "Nog een keer", 8, 212)
+			UI.hint("A", "Ja!", 280, 212) UI.hint("B", "Nog een keer", 58, 212)
 			if Input.b() then s:enter() return end
 			if Input.a() then
 				local w = Words.own()
@@ -283,7 +290,7 @@ State.record = {
 			end
 		else
 			UI.center(UI.bold, "De microfoon doet het niet.", 170)
-			UI.hint("A", "Oké", 326, 212)
+			UI.hint("A", "Oké", 280, 212)
 			if Input.a() then go("ask") end
 		end
 	end,
@@ -326,12 +333,12 @@ State.grind = {
 
 		gfx.clear()
 		local fall = math.min(1, t / 12)
+		UI.machine(115, 98, s.ang, "kauw", t, s.work and .9 + math.random() * .1 or s.p / TURNS * .9)
 		if s.p < TURNS * .35 then
-			gfx.setClipRect(0, 0, 400, 74)
+			gfx.setClipRect(0, 0, 400, 71)     -- achter de voorrand van de trechter
 			UI.word(s.w, 190, 20 + fall * 44 + s.p / TURNS * 180, 64)
 			gfx.clearClipRect()
 		end
-		UI.machine(115, 98, s.ang, "kauw", t)
 		if s.work then
 			UI.center(UI.bold, s.work >= WORK and "Hij denkt na..." or "Hij doet het!", 210)
 		else
@@ -380,21 +387,23 @@ State.fin = {
 	end,
 	update = function(s)
 		gfx.clear()
+		UI.screen("einde")
 		for i = 0, 24 do -- confetti
 			local x, y = (i * 67 + t) % 400, (i * 41 + t * (2 + i % 3)) % 240
 			gfx.setColor(gfx.kColorBlack)
 			if i % 2 == 0 then gfx.fillRect(x, y, 5, 5) else gfx.drawCircleAtPoint(x, y, 3) end
 		end
-		UI.panel(20, 8, 360, 78)
+		UI.plate(106, 4, 188, 44)
 		UI.center(UI.big, s.kop, 4)
-		UI.center(UI.bold, Book.title, 46)
+		UI.centerWrap(UI.bold, Book.title, 52, 390, 56)
 		-- optocht
-		local all = { { icon = Book.theme.heldIcon } }
+		local all = { false }     -- de held voorop
 		for _, w in ipairs(s.words) do all[#all + 1] = w end
 		local span = math.max(400, #all * 72) + 72
 		for i, w in ipairs(all) do
 			local x = (t * 1.5 + 400 - i * 72) % span - 36
-			UI.word(w, x, 176 - math.abs(math.sin(t / 5 + i)) * 10, 64)
+			local y = 178 - math.abs(math.sin(t / 5 + i)) * 10
+			if w then UI.word(w, x, y, 64) else UI.hero(Book.theme, x, y) end
 		end
 		UI.panel(4, 202, 392, 36)
 		local a, b = t > 20 and Input.a(), t > 20 and Input.b()
@@ -423,14 +432,17 @@ State.shelf = {
 	enter = function(s) s.sel, s.slide = 1, 0 end,
 	update = function(s)
 		local books = Shelf.books()
-		reel(s, books, "Boekenkast",
+		reel(s, books, "Boekenkast", "kast",
 			function(b, x, y, size)
 				local w = b.parts[2] and b.parts[2].word
 				if w then UI.word(w, x, y, size) end
 			end,
-			function() return "" end)
-		UI.center(UI.bold, books[s.sel].title, 178)
-		UI.hint("A", "Lees", 314, 212) UI.hint("B", "Terug", 8, 212)
+			function() return "" end, true)
+		local title = books[s.sel].title
+		local w = UI.bold:getTextWidth(title) + 24
+		UI.panel(200 - w / 2, 180, w, 32)
+		UI.center(UI.bold, title, 180)
+		UI.hint("A", "Lees", 284, 214) UI.hint("B", "Terug", 52, 214)
 		if Input.b() then Audio.back() go("title") return end
 		if Input.a() then
 			Audio.pick()

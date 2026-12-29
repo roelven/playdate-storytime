@@ -60,22 +60,4 @@ for (const [name, weight, size, W, H] of [['Andika', 400, 20, 28, 32], ['Andika-
   save(`fonts/${name}-table-${W}-${H}.png`, r.png)
   writeFileSync(`${out}fonts/${name}.fnt`, 'tracking=0\n' + chars.map((c, i) => `${c === ' ' ? 'space' : c}\t${r.widths[i]}`).join('\n') + '\n')
 }
-// Startscherm-kaart en icoon
-mkdirSync(out + 'launcher', { recursive: true })
-const machine = 'data:image/png;base64,' + readFileSync(here + 'machine.png').toString('base64')
-for (const [name, w, h] of [['card', 350, 155], ['icon', 32, 32]]) {
-  save(`launcher/${name}.png`, await page.evaluate(async ([src, w, h]) => {
-    const i = new Image(); i.src = src; await i.decode()
-    const k = document.createElement('canvas'); k.width = w; k.height = h
-    const g = k.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.imageSmoothingQuality = 'high'
-    if (w > 100) {
-      g.drawImage(i, 4, 2, i.width * 150 / i.height, 150)
-      g.fillStyle = '#000'; g.font = '27px Andika-Big'
-      ;['De', 'Verhalen-', 'machine'].forEach((t, n) => g.fillText(t, 204, 50 + n * 36))
-    } else g.drawImage(i, 52, 60, 84, 84, 0, 0, 32, 32)
-    const d = g.getImageData(0, 0, w, h)
-    for (let p = 0; p < d.data.length; p += 4) d.data[p] = d.data[p + 1] = d.data[p + 2] = d.data[p] > 150 ? 255 : 0
-    g.putImageData(d, 0, 0); return k.toDataURL()
-  }, [machine, w, h]))
-}
 await browser.close()

@@ -68,6 +68,7 @@ for _, w in ipairs(Words.all) do check(Guard.clean(w.w), "bank geblokkeerd: " ..
 local function img(id) for _, d in ipairs { 64, 96 } do local h = io.open("Source/images/i" .. d .. "/" .. id .. ".png"); check(h, "plaatje mist: " .. id); h:close() end end
 for _, w in ipairs(Words.all) do img(w.icon) end
 for _, t in ipairs(Tales.themes) do img(t.icon) img(t.heldIcon) end
+for _, t in ipairs(Tales.themes) do for _, d in ipairs { "held", "bg" } do local h = io.open("Source/images/" .. d .. "/" .. t.id .. ".png"); check(h, "tekening mist: " .. d .. "/" .. t.id); h:close() end end
 
 -- Live
 local s = Story.new(Tales.themes[1], Tales.shapes[1])
