@@ -63,7 +63,8 @@ If anything fails (no wifi, timeout, bad output, budget), the game carries on wi
 | `Source/words.lua` | Word bank, articles and plurals for typed words |
 | `Source/data/blocklist.txt` | Blocked words, shared with the relay |
 | `relay/prompt.mjs` | The storyteller prompt |
-| `docs/scenes.md` | Every screen and drawing, with sizes, for redesigning them |
+| `docs/scenes.md` | Every screen and drawing, with sizes |
+| `art/` | Original drawings; `tools/cut_art.sh` cuts them for the game |
 | `tools/` | Turns icons and font into 1-bit assets (`npm i && npm run assets`) |
 
 ## Tests
@@ -79,11 +80,11 @@ Screenshots land in `build/shots-*`. `opname` and `toetsen` need `xdotool`.
 
 ## Not tested yet
 
-- On a real Playdate: how long making a recording louder takes
+- On a real Playdate: how smoothly the new artwork animates
 - A real network connection from the Playdate to the relay (the tests fake that connection, then replay the same requests against the real relay)
 - The live Claude API: story quality with the final prompt, waiting time and cost
 - The Docker image
 
 ## Credits
 
-Icons: [OpenMoji](https://openmoji.org), CC BY-SA 4.0, converted to 1-bit; the converted icons in `Source/images` carry the same licence. The vacuum cleaner is our own. Font: [Andika](https://software.sil.org/andika/) by SIL, OFL 1.1, designed for beginning readers.
+Icons: [OpenMoji](https://openmoji.org), CC BY-SA 4.0, converted to 1-bit; the converted icons in `Source/images/i64` and `i96` carry the same licence. The vacuum cleaner is our own. The machine, heroes, backgrounds and launcher art in `art/` were made for this game with Google Gemini. Font: [Andika](https://software.sil.org/andika/) by SIL, OFL 1.1, designed for beginning readers.
