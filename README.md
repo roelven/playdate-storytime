@@ -40,6 +40,16 @@ RELAY_TOKEN=$(openssl rand -hex 24) npm start
 
 **Is it better than the built-in stories?** `make vergelijk` writes ten AI stories next to ten built-in ones with the same words, and creates `build/vergelijk.html`, where you pick the best without knowing which is which. It also shows waiting time and cost. This calls the paid API. `make vergelijk MODEL=claude-haiku-5-5` tries the cheaper model.
 
+**On your home network:**
+
+```sh
+make ai HOST=192.168.1.20   # address of this computer; writes the secret and settings (both gitignored)
+make relay                  # keep this running
+make zip                    # this build uses the AI, don't share it: the secret is inside
+```
+
+This uses plain HTTP, so only do it on a network you trust. The bottom of the title screen says how the last AI story went: "AI werkt", or what went wrong.
+
 As a container, from the repo root: `docker build -f relay/Dockerfile -t verhalenrelay .`, then run it with `ANTHROPIC_API_KEY` and `RELAY_TOKEN`. Put it behind HTTPS, copy `Source/data/relay.example.json` to `Source/data/relay.json` (gitignored), fill in host and token, and rebuild. The token ends up readable inside your `.pdx`, so don't share a build that contains one.
 
 | Variable | Default | |

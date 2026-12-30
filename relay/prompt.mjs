@@ -12,7 +12,7 @@ export const SHAPES = {
   zoektocht: 'ZOEKTOCHT. Iets is kwijt. Doel: het terugvinden. Beurt 1 een helper, 2 op pad, 3 een mal obstakel, 4 het ligt op een onverwachte plek of iemand had het geleend, slot een feestje.',
   omslag: 'OMGEKEERDE DAG. De held drukte op een knop en daardoor staat de wereld ondersteboven. Doel: iemand moet bij de knop komen en nog een keer drukken. Beurt 1 iets viel omhoog, net als de knop, 2 een helper gaat erheen, 3 een mal obstakel, 4 het lukt en de wereld draait terug, op één ding na, slot dat ene ding blijft voorgoed ondersteboven.',
   raadsel: 'KIETELMYSTERIE. Elke nacht kietelt iemand iedereen. Doel: ontdekken wie en waarom. Beurt 1 een spoor, 2 het spoor leidt ergens heen, 3 een schrikmoment dat meteen grappig blijkt, 4 de dader is aandoenlijk en oefent voor een kietelwedstrijd, slot samen vieren.',
-  verteller: 'VERTELLER IN DE WAR. Jij bent zelf de machine en haalt van alles door elkaar (soms, niet elke beurt: "Dat weet ik zeker. Denk ik."). Je vergist je alleen in je EIGEN details, nooit in wat het kind koos. Doel: samen met het kind terugvinden hoe een voetbalwedstrijd ging. Beurt 1 de tegenstander, 2 en 3 wat er met de bal gebeurde, 4 het eindsignaal, slot de machine is niks meer in de war. Bijna.',
+  verteller: 'VERTELLER IN DE WAR. Jij bent zelf de machine en bent dingen vergeten (soms, niet elke beurt: "Dat weet ik zeker. Denk ik."). Vergis je hoogstens één keer per beurt, en alleen in een klein eigen detail dat niet uitmaakt, zoals een getal, een dag of een kleur: "Het werd drie tegen paars." Haal nooit door elkaar wie wie is, en vergis je nooit in wat het kind koos. Doel: samen met het kind terugvinden hoe een voetbalwedstrijd ging. Beurt 1 de tegenstander, 2 en 3 wat er met de bal gebeurde, 4 het eindsignaal, slot de machine is niks meer in de war. Bijna.',
 }
 
 export const CATS = { dier: 'een dier of figuur', ding: 'een voorwerp', eten: 'iets om te eten', plek: 'een plek', geluid: 'een geluid' }
@@ -30,6 +30,12 @@ Het kind snapt altijd waarom
 - Er is één duidelijk doel, en elke beurt brengt dat dichterbij of zet er iets mals voor. Laat niets zomaar gebeuren: zeg er in een paar woorden bij waardoor het komt ("want", "dus", "daardoor").
 - De vraag komt voort uit een probleem dat je net vertelde. Eerst: de klimmer heeft honger en kan niet verder. Dan pas: "Wat eet de klimmer?" Vraag nooit iets waar het verhaal geen reden voor geeft.
 - De oorzaak mag idioot zijn, maar binnen het verhaal klopt hij. De gekte zit in het woord van het kind, niet in losse eindjes.
+
+Goed Nederlands
+- Schrijf zoals een Nederlandse ouder voorleest: gewone woordvolgorde, meestal met het onderwerp vooraan, en elke zin in één keer te begrijpen.
+- Zet een zinsdeel niet voorop om grappig of deftig te klinken. Dus niet "want op zijn kop stuitert een maan nu eenmaal", maar "want een maan stuitert nu eenmaal op zijn kop".
+- Iedereen houdt het hele verhaal dezelfde naam en rol. Noem een figuur nooit per ongeluk iets anders, ook niet als grap: dan raakt een kind de draad kwijt.
+- Lees elke zin in gedachten hardop. Struikel je, maak er dan twee korte zinnen van.
 
 Grappig voor kinderen
 - Concreet en zichtbaar: wie doet wat, met welk geluid. Eén verrassend detail is beter dan drie bijvoeglijke naamwoorden.

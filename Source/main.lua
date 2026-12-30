@@ -60,7 +60,10 @@ State.title = {
 			end
 		end
 		UI.hint("A", "Start", 262, 206)
-		UI.small:drawText("v" .. playdate.metadata.version, 8, 218)
+		local ai = Live.status()
+		gfx.setClipRect(0, 214, 254, 26)
+		UI.small:drawText("v" .. playdate.metadata.version .. (ai and "  " .. ai or ""), 8, 218)
+		gfx.clearClipRect()
 		if Input.a() then Audio.pick() go(s.sel == 1 and "theme" or "shelf") end
 	end,
 }

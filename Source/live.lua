@@ -16,9 +16,17 @@ function Live.wake()
 	if Live.available and Live.wanted then net.setEnabled(true, function(err) netErr = err end) end
 end
 
+-- Eén regel voor het beginscherm: hoe ging het de laatste keer? Zonder AI-verteller nil.
+function Live.status()
+	if not Live.available then return nil end
+	if not Live.wanted then return "AI uit" end
+	if Live.why then return "AI: " .. Live.why end
+	return Live.worked and "AI werkt" or "AI aan"
+end
+
 -- Vraagt zo nodig toestemming, dus alleen vanuit playdate.update().
 function Live.begin()
-	Live.on, Live.busy = false, false
+	Live.on, Live.busy, Live.why, Live.worked = false, false, nil, false
 	if not (Live.available and Live.wanted) then return end
 	if netErr then Live.why = "geen wifi: " .. netErr return end
 	conn = net.http.new(cfg.host, cfg.port, cfg.ssl, "Zo kan de Verhalenmachine nieuwe verhalen verzinnen.")
@@ -56,6 +64,7 @@ function Live.ask(req)
 		local ok, r = pcall(json.decode, body)
 		if conn:getResponseStatus() == 200 and ok and type(r) == "table" and type(r.text) == "string"
 			and (r.ending or (Words.byCat[r.next] and type(r.question) == "string")) then
+			Live.worked = true
 			finish(r)
 		elseif conn:getResponseStatus() == 422 then
 			finish({ bad = true }) -- woord geweigerd, relay zelf is prima
